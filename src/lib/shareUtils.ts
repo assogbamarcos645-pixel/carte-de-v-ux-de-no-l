@@ -1,94 +1,94 @@
-export const CHRISTMAS_MESSAGE =
-  "Joyeux Noël ! Que la magie de Noël remplisse ton cœur de joie, de paix et de bonheur. Que cette période soit remplie de beaux moments avec ceux que tu aimes. Que la nouvelle année t'apporte santé, réussite, prospérité et de nouvelles raisons de sourire. ✨ Joyeux Noël et excellentes fêtes !";
+import {
+  type CardThemeId,
+  type MessageVibeId,
+  parseThemeId,
+  parseVibeId,
+} from "./cardThemes";
 
 export const MAX_NAME_LENGTH = 60;
 
-/**
- * Nettoie un prénom/nom saisi par l'utilisateur (trim + espaces multiples réduits).
- */
+export interface CardUrlParams {
+  from: string | null;
+  to: string | null;
+  theme: CardThemeId;
+  vibe: MessageVibeId;
+}
+
 export function normalizeName(raw: string): string {
   return raw.replace(/\s+/g, " ").trim().slice(0, MAX_NAME_LENGTH);
 }
 
-/**
- * Lit le paramètre ?from= de l'URL et le décode en toute sécurité avec decodeURIComponent().
- */
-export function getSenderFromUrl(search?: string): string | null {
+export function getCardParamsFromUrl(search?: string): CardUrlParams {
   const query =
     search ?? (typeof window !== "undefined" ? window.location.search : "");
-  if (!query || query.length < 2) return null;
-
-  const trimmed = query.startsWith("?") ? query.slice(1) : query;
-  const pairs = trimmed.split("&");
-
-  for (const pair of pairs) {
-    const eqIndex = pair.indexOf("=");
-    if (eqIndex === -1) continue;
-    const rawKey = pair.slice(0, eqIndex);
-    const rawValue = pair.slice(eqIndex + 1);
-
-    let key = rawKey;
-    try {
-      key = decodeURIComponent(rawKey);
-    } catch {
-      continue;
-    }
-
-    if (key.toLowerCase() === "from") {
-      if (!rawValue) return null;
-      const plusNormalized = rawValue.replace(/\+/g, " ");
-      try {
-        const decoded = decodeURIComponent(plusNormalized);
-        const cleaned = normalizeName(decoded);
-        return cleaned.length > 0 ? cleaned : null;
-      } catch {
-        const cleaned = normalizeName(plusNormalized);
-        return cleaned.length > 0 ? cleaned : null;
-      }
-    }
+  if (!query || query.length < 2) {
+    return { from: null, to: null, theme: "santa", vibe: "classic" };
   }
 
-  return null;
+  const params = new URLSearchParams(query);
+  const rawFrom = params.get("from");
+  const rawTo = params.get("to");
+  const rawTheme = params.get("theme");
+  const rawVibe = params.get("vibe");
+
+  const from = rawFrom ? normalizeName(rawFrom) || null : null;
+  const to = rawTo ? normalizeName(rawTo) || null : null;
+  const theme = parseThemeId(rawTheme);
+  const vibe = parseVibeId(rawVibe);
+
+  return { from, to, theme, vibe };
 }
 
-/**
- * Construit l'URL personnalisée sur le domaine courant avec encodeURIComponent().
- */
-export function buildPersonalizedUrl(name: string): string {
-  const cleaned = normalizeName(name);
+export function buildPersonalizedUrl(
+  from: string,
+  options?: { to?: string; theme?: CardThemeId; vibe?: MessageVibeId }
+): string {
+  const cleanedFrom = normalizeName(from);
+  const cleanedTo = options?.to ? normalizeName(options.to) : "";
+  const theme = options?.theme ?? "santa";
+  const vibe = options?.vibe ?? "classic";
+
+  const params = new URLSearchParams();
+  if (cleanedFrom) params.set("from", cleanedFrom);
+  if (cleanedTo) params.set("to", cleanedTo);
+  if (theme !== "santa") params.set("theme", theme);
+  if (vibe !== "classic") params.set("vibe", vibe);
+
+  const queryString = params.toString();
+
   if (typeof window === "undefined") {
-    return `?from=${encodeURIComponent(cleaned)}`;
+    return queryString ? `?${queryString}` : "";
   }
   const baseUrl = `${window.location.origin}${window.location.pathname}`;
-  if (!cleaned) return baseUrl;
-  return `${baseUrl}?from=${encodeURIComponent(cleaned)}`;
+  return queryString ? `${baseUrl}?${queryString}` : baseUrl;
 }
 
-/**
- * Construit le texte d'accompagnement chaleureux pour le partage.
- */
-export function buildShareText(senderName: string): string {
-  return `🎄 ${senderName} t'envoie une merveilleuse carte de vœux de Noël ! ✨ Ouvre ton message magique ici :`;
+export function buildShareText(
+  senderName: string,
+  recipientName?: string | null
+): string {
+  if (recipientName) {
+    return `🎁 ${senderName} t'a envoyé un cadeau de Noël surprise pour ${recipientName} ! Ouvre-le vite avec le son 🎄✨ :`;
+  }
+  return `🎁 ${senderName} t'a envoyé un cadeau de Noël surprise ! Ouvre-le vite avec le son 🎄✨ :`;
 }
 
-/**
- * Construit le lien de partage WhatsApp officiel.
- */
-export function getWhatsAppShareUrl(senderName: string, url: string): string {
-  const message = `${buildShareText(senderName)}\n${url}`;
+export function getWhatsAppShareUrl(
+  senderName: string,
+  url: string,
+  recipientName?: string | null
+): string {
+  const message = `${buildShareText(senderName, recipientName)}\n${url}`;
   return `https://wa.me/?text=${encodeURIComponent(message)}`;
 }
 
-/**
- * Copie un texte dans le presse-papiers avec fallback fiable.
- */
 export async function copyToClipboard(text: string): Promise<boolean> {
   if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
     try {
       await navigator.clipboard.writeText(text);
       return true;
     } catch {
-      // Fall back to execCommand below
+      // Fallback ci-dessous
     }
   }
 
@@ -114,20 +114,23 @@ export async function copyToClipboard(text: string): Promise<boolean> {
 }
 
 export function canUseNativeShare(): boolean {
-  return typeof navigator !== "undefined" && typeof navigator.share === "function";
+  return (
+    typeof navigator !== "undefined" && typeof navigator.share === "function"
+  );
 }
 
 export type NativeShareResult = "shared" | "cancelled" | "unavailable" | "error";
 
 export async function shareNatively(
   senderName: string,
-  url: string
+  url: string,
+  recipientName?: string | null
 ): Promise<NativeShareResult> {
   if (!canUseNativeShare()) return "unavailable";
   try {
     await navigator.share({
-      title: `Joyeux Noël de la part de ${senderName} !`,
-      text: buildShareText(senderName),
+      title: `🎁 Joyeux Noël de la part de ${senderName} !`,
+      text: buildShareText(senderName, recipientName),
       url,
     });
     return "shared";
