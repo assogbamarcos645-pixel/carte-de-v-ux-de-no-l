@@ -84,12 +84,25 @@ export function LuxuryCardVisual({
       {/* Fine bande sucre d'orge */}
       <div aria-hidden="true" className="candy-stripe h-1.5 w-full opacity-90" />
 
-      {/* Corps blanc lumineux de la carte */}
+      {/* Corps blanc lumineux de la carte + filigrane discret "Joyeux Noël" */}
       <div
-        className={`flex flex-col items-center text-center ${
+        className={`relative overflow-hidden flex flex-col items-center text-center ${
           compact ? "px-5 py-5" : "px-6 py-6 sm:px-8 sm:py-8"
         }`}
       >
+        {/* Filigrane diagonal discret sur la carte */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden select-none"
+        >
+          <span
+            style={{ color: theme.titleColor }}
+            className="font-display -rotate-18 text-[44px] font-bold tracking-[0.14em] whitespace-nowrap uppercase opacity-[0.045] sm:text-[54px]"
+          >
+            Joyeux Noël
+          </span>
+        </div>
+
         {/* Destinataire */}
         {recipientName && recipientName.trim().length > 0 && (
           <span

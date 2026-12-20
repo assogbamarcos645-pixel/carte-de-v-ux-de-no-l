@@ -18,6 +18,9 @@ function getPrefersReducedMotion(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+const WATERMARK_ROWS = Array.from({ length: 7 });
+const WATERMARK_COLS = Array.from({ length: 4 });
+
 export function App() {
   const initialParams = getCardParamsFromUrl();
   const [senderName, setSenderName] = useState<string | null>(initialParams.from);
@@ -66,10 +69,8 @@ export function App() {
       void attemptStart();
     };
 
-    // 1. Tentative immédiate dès le clic sur le lien
     void attemptStart();
 
-    // 2. Déverrouillage automatique au premier contact si le navigateur mobile bloque l'autoplay initial
     window.addEventListener("pointerdown", handleFirstGesture, { passive: true });
     window.addEventListener("touchstart", handleFirstGesture, { passive: true });
     window.addEventListener("click", handleFirstGesture, { passive: true });
@@ -109,8 +110,9 @@ export function App() {
 
   const handleOpeningComplete = useCallback(() => {
     chimePlayer.playSparkleChime();
+    triggerBurst();
     setViewMode("greeting");
-  }, []);
+  }, [triggerBurst]);
 
   const handleReplayOpening = useCallback(() => {
     if (getPrefersReducedMotion()) {
@@ -155,16 +157,36 @@ export function App() {
     [triggerBurst]
   );
 
-  const handleCelebrate = useCallback(() => {
-    void ensureAutoAudio();
-    triggerBurst();
-    chimePlayer.playSparkleChime();
-  }, [ensureAutoAudio, triggerBurst]);
-
   return (
     <MotionConfig reducedMotion="user">
       <div className="relative flex min-h-[100svh] w-full flex-col overflow-x-hidden pb-[env(safe-area-inset-bottom)] text-cocoa">
-        {/* Neige douce & explosions de confettis colorés */}
+        {/* Filigrane diagonal "Joyeux Noël" subtil en arrière-plan */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-0 flex flex-col justify-around overflow-hidden select-none"
+        >
+          <div className="-rotate-18 flex flex-col gap-14 scale-125 sm:gap-20">
+            {WATERMARK_ROWS.map((_, rIdx) => (
+              <div
+                key={rIdx}
+                className={`flex justify-around gap-12 whitespace-nowrap ${
+                  rIdx % 2 === 1 ? "translate-x-16" : ""
+                }`}
+              >
+                {WATERMARK_COLS.map((__, cIdx) => (
+                  <span
+                    key={cIdx}
+                    className="font-display text-2xl font-bold tracking-[0.18em] text-santa/[0.045] uppercase sm:text-4xl"
+                  >
+                    Joyeux Noël ✦
+                  </span>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Neige douce & confettis colorés automatiques */}
         <WinterAtmosphere burstKey={burstKey} />
 
         {/* Barre supérieure épurée centrée mobile-first */}
@@ -219,7 +241,6 @@ export function App() {
                       triggerBurst();
                     }}
                     onReplayOpening={handleReplayOpening}
-                    onCelebrate={handleCelebrate}
                   />
                 ) : (
                   <CreatorCard

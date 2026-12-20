@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Download, Gift, PartyPopper, RotateCcw, Share2 } from "lucide-react";
+import { Download, Gift, RotateCcw, Share2 } from "lucide-react";
 import { buildPersonalizedUrl } from "../lib/shareUtils";
 import { downloadCardAsPng } from "../lib/exportCardImage";
 import type { CardThemeId, MessageVibeId } from "../lib/cardThemes";
@@ -14,7 +14,6 @@ interface GreetingCardProps {
   vibeId: MessageVibeId;
   onCreateOwn: () => void;
   onReplayOpening: () => void;
-  onCelebrate: () => void;
 }
 
 export function GreetingCard({
@@ -24,7 +23,6 @@ export function GreetingCard({
   vibeId,
   onCreateOwn,
   onReplayOpening,
-  onCelebrate,
 }: GreetingCardProps) {
   const [showShare, setShowShare] = useState(false);
   const [downloading, setDownloading] = useState(false);
@@ -77,16 +75,6 @@ export function GreetingCard({
         themeId={themeId}
         vibeId={vibeId}
       />
-
-      {/* Bouton fun pour relancer les confettis à volonté */}
-      <button
-        type="button"
-        onClick={onCelebrate}
-        className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-full bg-amber-100 px-5 py-2 text-sm font-extrabold text-amber-900 shadow-xs ring-2 ring-amber-300/70 transition hover:bg-amber-200 active:scale-95 focus:outline-none focus-visible:ring-4 focus-visible:ring-gold/40"
-      >
-        <PartyPopper className="h-4 w-4 text-amber-600" />
-        <span>Lancer les confettis ! 🎉</span>
-      </button>
 
       {/* Dock d'actions mobile-first */}
       <div className="fun-card w-full rounded-[24px] p-4 sm:p-5">

@@ -10,7 +10,21 @@ interface Snowflake {
   opacity: number;
 }
 
-interface ConfettiPiece {
+interface AmbientConfetti {
+  x: number;
+  y: number;
+  speedY: number;
+  speedX: number;
+  phase: number;
+  rot: number;
+  vrot: number;
+  w: number;
+  h: number;
+  color: string;
+  opacity: number;
+}
+
+interface BurstConfetti {
   x: number;
   y: number;
   vx: number;
@@ -25,7 +39,7 @@ interface ConfettiPiece {
 }
 
 interface WinterAtmosphereProps {
-  /** Incrémenter pour lancer une pluie de confettis joyeux ! */
+  /** Incrémenter pour déclencher un jet supplémentaire de confettis */
   burstKey?: number;
 }
 
@@ -73,37 +87,54 @@ export function WinterAtmosphere({ burstKey = 0 }: WinterAtmosphereProps) {
     resize();
 
     const isMobile = width < 640;
-    const snowCount = isMobile ? 26 : 48;
+    const snowCount = isMobile ? 22 : 38;
+    const ambientConfettiCount = isMobile ? 20 : 34;
 
     const flakes: Snowflake[] = Array.from({ length: snowCount }, () => ({
       x: Math.random() * width,
       y: Math.random() * height,
-      r: Math.random() * 3.2 + 1.8,
-      speedY: Math.random() * 0.7 + 0.35,
-      speedX: Math.random() * 0.35 - 0.175,
+      r: Math.random() * 3 + 1.6,
+      speedY: Math.random() * 0.65 + 0.3,
+      speedX: Math.random() * 0.3 - 0.15,
       phase: Math.random() * Math.PI * 2,
-      opacity: Math.random() * 0.55 + 0.3,
+      opacity: Math.random() * 0.5 + 0.3,
     }));
 
-    const confetti: ConfettiPiece[] = [];
+    // Confettis festifs qui tombent automatiquement en continu
+    const ambientConfetti: AmbientConfetti[] = Array.from(
+      { length: ambientConfettiCount },
+      () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        speedY: Math.random() * 1.1 + 0.65,
+        speedX: Math.random() * 0.5 - 0.25,
+        phase: Math.random() * Math.PI * 2,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.08,
+        w: Math.random() * 6 + 4.5,
+        h: Math.random() * 3.5 + 2.5,
+        color: CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)],
+        opacity: Math.random() * 0.45 + 0.35,
+      })
+    );
 
-    const spawnBurst = () => {
+    const burstConfetti: BurstConfetti[] = [];
+
+    const spawnBurst = (originX = width * 0.5, originY = height * 0.36) => {
       if (prefersReducedMotion) return;
-      const originX = width * 0.5;
-      const originY = height * 0.42;
-      const count = isMobile ? 55 : 90;
+      const count = isMobile ? 48 : 80;
       for (let i = 0; i < count; i++) {
         const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
-        const speed = 2.5 + Math.random() * 7.5;
-        confetti.push({
-          x: originX + (Math.random() - 0.5) * 30,
+        const speed = 2.4 + Math.random() * 7.2;
+        burstConfetti.push({
+          x: originX + (Math.random() - 0.5) * 32,
           y: originY + (Math.random() - 0.5) * 20,
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed - 2.6,
           rot: Math.random() * Math.PI * 2,
-          vrot: (Math.random() - 0.5) * 0.25,
+          vrot: (Math.random() - 0.5) * 0.24,
           life: 0,
-          maxLife: 75 + Math.random() * 55,
+          maxLife: 75 + Math.random() * 50,
           w: Math.random() * 7 + 5,
           h: Math.random() * 4 + 3,
           color: CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)],
@@ -111,7 +142,20 @@ export function WinterAtmosphere({ burstKey = 0 }: WinterAtmosphereProps) {
       }
     };
 
-    burstRef.current = spawnBurst;
+    burstRef.current = () => spawnBurst();
+
+    // Explosion automatique dès l'arrivée + salve douce périodique
+    if (!prefersReducedMotion) {
+      spawnBurst(width * 0.5, height * 0.28);
+    }
+
+    const autoBurstInterval = window.setInterval(() => {
+      if (!document.hidden && !prefersReducedMotion) {
+        const rx = width * (0.25 + Math.random() * 0.5);
+        const ry = height * (0.18 + Math.random() * 0.22);
+        spawnBurst(rx, ry);
+      }
+    }, 6500);
 
     let rafId = 0;
     let isPaused = document.hidden;
@@ -120,12 +164,12 @@ export function WinterAtmosphere({ burstKey = 0 }: WinterAtmosphereProps) {
       if (isPaused) return;
       ctx.clearRect(0, 0, width, height);
 
-      // Flocons blancs joyeux
+      // Flocons blancs
       for (const f of flakes) {
         if (!prefersReducedMotion) {
-          f.phase += 0.016;
+          f.phase += 0.015;
           f.y += f.speedY;
-          f.x += f.speedX + Math.sin(f.phase) * 0.35;
+          f.x += f.speedX + Math.sin(f.phase) * 0.32;
 
           if (f.y > height + 10) {
             f.y = -10;
@@ -141,29 +185,54 @@ export function WinterAtmosphere({ burstKey = 0 }: WinterAtmosphereProps) {
         ctx.fill();
       }
 
-      // Confettis colorés rebondissants
-      if (!prefersReducedMotion) {
-        for (let i = confetti.length - 1; i >= 0; i--) {
-          const c = confetti[i];
-          c.life += 1;
-          c.x += c.vx;
-          c.y += c.vy;
-          c.vx *= 0.975;
-          c.vy = c.vy * 0.975 + 0.14;
+      // Pluie automatique de confettis colorés
+      for (const c of ambientConfetti) {
+        if (!prefersReducedMotion) {
+          c.phase += 0.024;
+          c.y += c.speedY;
+          c.x += c.speedX + Math.sin(c.phase) * 0.55;
           c.rot += c.vrot;
 
-          const progress = c.life / c.maxLife;
+          if (c.y > height + 12) {
+            c.y = -12;
+            c.x = Math.random() * width;
+          }
+          if (c.x > width + 12) c.x = -12;
+          if (c.x < -12) c.x = width + 12;
+        }
+
+        ctx.save();
+        ctx.translate(c.x, c.y);
+        ctx.rotate(c.rot);
+        ctx.globalAlpha = c.opacity;
+        ctx.fillStyle = c.color;
+        ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
+        ctx.restore();
+      }
+
+      // Explosions festives de confettis
+      if (!prefersReducedMotion) {
+        for (let i = burstConfetti.length - 1; i >= 0; i--) {
+          const b = burstConfetti[i];
+          b.life += 1;
+          b.x += b.vx;
+          b.y += b.vy;
+          b.vx *= 0.975;
+          b.vy = b.vy * 0.975 + 0.14;
+          b.rot += b.vrot;
+
+          const progress = b.life / b.maxLife;
           if (progress >= 1) {
-            confetti.splice(i, 1);
+            burstConfetti.splice(i, 1);
             continue;
           }
 
           ctx.save();
-          ctx.translate(c.x, c.y);
-          ctx.rotate(c.rot);
+          ctx.translate(b.x, b.y);
+          ctx.rotate(b.rot);
           ctx.globalAlpha = Math.max(0, 1 - progress * progress);
-          ctx.fillStyle = c.color;
-          ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
+          ctx.fillStyle = b.color;
+          ctx.fillRect(-b.w / 2, -b.h / 2, b.w, b.h);
           ctx.restore();
         }
 
@@ -186,6 +255,7 @@ export function WinterAtmosphere({ burstKey = 0 }: WinterAtmosphereProps) {
 
     return () => {
       burstRef.current = null;
+      window.clearInterval(autoBurstInterval);
       window.removeEventListener("resize", resize);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       if (rafId) window.cancelAnimationFrame(rafId);

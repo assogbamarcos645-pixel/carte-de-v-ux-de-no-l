@@ -107,6 +107,17 @@ export async function downloadCardAsPng({
   ctx.fillStyle = theme.canvas.banner;
   ctx.fillRect(64, 340, width - 128, 64);
 
+  // Filigrane discret "JOYEUX NOËL" au centre de la carte exportée
+  ctx.save();
+  ctx.translate(width / 2, height * 0.62);
+  ctx.rotate(-0.3);
+  ctx.textAlign = "center";
+  ctx.fillStyle = theme.canvas.title;
+  ctx.globalAlpha = 0.055;
+  ctx.font = '700 112px "Fredoka", sans-serif';
+  ctx.fillText("JOYEUX NOËL", 0, 0);
+  ctx.restore();
+
   // Emoji festif centré dans le bandeau
   ctx.textAlign = "center";
   ctx.font = "120px sans-serif";
