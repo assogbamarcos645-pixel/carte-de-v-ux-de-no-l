@@ -1,3 +1,5 @@
+import type { MelodyId } from "./chimeAudio";
+
 export type CardThemeId = "santa" | "tree" | "frost";
 export type MessageVibeId = "classic" | "funny" | "love";
 
@@ -5,6 +7,7 @@ export interface CardTheme {
   id: CardThemeId;
   name: string;
   emoji: string;
+  defaultMelody: MelodyId;
   badgeText: string;
   bannerBg: string;
   cardBorder: string;
@@ -32,6 +35,18 @@ export interface MessageVibe {
   body: string;
   signoff: string;
 }
+
+export interface MelodyOption {
+  id: MelodyId;
+  label: string;
+  emoji: string;
+}
+
+export const MELODY_LIST: MelodyOption[] = [
+  { id: "jingle", label: "Jingle", emoji: "🔔" },
+  { id: "merry", label: "Noël Festif", emoji: "🎶" },
+  { id: "silent", label: "Douce Nuit", emoji: "🌙" },
+];
 
 export const MESSAGE_VIBES: Record<MessageVibeId, MessageVibe> = {
   classic: {
@@ -71,6 +86,7 @@ export const CARD_THEMES: Record<CardThemeId, CardTheme> = {
     id: "santa",
     name: "Père Noël",
     emoji: "🎅",
+    defaultMelody: "jingle",
     badgeText: "Édition Père Noël",
     bannerBg: "linear-gradient(135deg, #f43f5e 0%, #e11d48 55%, #be123c 100%)",
     cardBorder: "#fecdd3",
@@ -93,6 +109,7 @@ export const CARD_THEMES: Record<CardThemeId, CardTheme> = {
     id: "tree",
     name: "Sapin",
     emoji: "🎄",
+    defaultMelody: "merry",
     badgeText: "Édition Sapin Magique",
     bannerBg: "linear-gradient(135deg, #22c55e 0%, #15803d 60%, #166534 100%)",
     cardBorder: "#bbf7d0",
@@ -115,6 +132,7 @@ export const CARD_THEMES: Record<CardThemeId, CardTheme> = {
     id: "frost",
     name: "Neige",
     emoji: "❄️",
+    defaultMelody: "silent",
     badgeText: "Édition Neige Féerique",
     bannerBg: "linear-gradient(135deg, #38bdf8 0%, #0284c7 55%, #1d4ed8 100%)",
     cardBorder: "#bae6fd",
@@ -150,4 +168,12 @@ export function parseThemeId(raw?: string | null): CardThemeId {
 export function parseVibeId(raw?: string | null): MessageVibeId {
   if (raw === "funny" || raw === "love" || raw === "classic") return raw;
   return "classic";
+}
+
+export function parseMelodyId(
+  raw: string | null | undefined,
+  fallbackTheme: CardThemeId
+): MelodyId {
+  if (raw === "jingle" || raw === "merry" || raw === "silent") return raw;
+  return CARD_THEMES[fallbackTheme].defaultMelody;
 }

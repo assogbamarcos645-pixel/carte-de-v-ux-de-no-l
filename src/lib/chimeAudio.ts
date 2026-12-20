@@ -1,8 +1,10 @@
 /**
- * Synthétiseur festif de Noël (Web Audio API) — zéro fichier externe.
- * Joue un air joyeux type boîte à musique / grelots de Noël (Jingle Bells + We Wish You a Merry Christmas).
- * Gère le démarrage automatique dès le chargement ou au premier contact utilisateur (mobile/desktop).
+ * Synthétiseur festif de Noël (Web Audio API) — zéro fichier audio externe.
+ * Propose 3 mélodies cultes (Jingle Bells, We Wish You a Merry Christmas, Douce Nuit)
+ * avec changement fluide en direct et démarrage automatique.
  */
+
+export type MelodyId = "jingle" | "merry" | "silent";
 
 interface NoteStep {
   freq: number;
@@ -10,63 +12,94 @@ interface NoteStep {
   chord?: number[];
 }
 
-// Mélodie joyeuse et entraînante : Jingle Bells + We Wish You a Merry Christmas
-const MELODY: NoteStep[] = [
-  // Jingle Bells (refrain joyeux)
+const JINGLE_BELLS: NoteStep[] = [
   { freq: 659.25, duration: 0.24, chord: [261.63, 329.63] }, // E5
-  { freq: 659.25, duration: 0.24 }, // E5
-  { freq: 659.25, duration: 0.48 }, // E5
-  { freq: 659.25, duration: 0.24, chord: [261.63, 392.0] }, // E5
-  { freq: 659.25, duration: 0.24 }, // E5
-  { freq: 659.25, duration: 0.48 }, // E5
-  { freq: 659.25, duration: 0.24, chord: [261.63, 329.63] }, // E5
+  { freq: 659.25, duration: 0.24 },
+  { freq: 659.25, duration: 0.48 },
+  { freq: 659.25, duration: 0.24, chord: [261.63, 392.0] },
+  { freq: 659.25, duration: 0.24 },
+  { freq: 659.25, duration: 0.48 },
+  { freq: 659.25, duration: 0.24, chord: [261.63, 329.63] },
   { freq: 783.99, duration: 0.24 }, // G5
   { freq: 523.25, duration: 0.34 }, // C5
   { freq: 587.33, duration: 0.14 }, // D5
-  { freq: 659.25, duration: 0.85, chord: [261.63, 329.63, 392.0] }, // E5
+  { freq: 659.25, duration: 0.85, chord: [261.63, 329.63, 392.0] },
 
   { freq: 698.46, duration: 0.24, chord: [349.23, 440.0] }, // F5
-  { freq: 698.46, duration: 0.24 }, // F5
-  { freq: 698.46, duration: 0.34 }, // F5
-  { freq: 698.46, duration: 0.14 }, // F5
-  { freq: 698.46, duration: 0.24, chord: [261.63, 329.63] }, // F5
-  { freq: 659.25, duration: 0.24 }, // E5
-  { freq: 659.25, duration: 0.24 }, // E5
-  { freq: 659.25, duration: 0.24 }, // E5
-  { freq: 659.25, duration: 0.24, chord: [293.66, 392.0] }, // E5
-  { freq: 587.33, duration: 0.24 }, // D5
-  { freq: 587.33, duration: 0.24 }, // D5
-  { freq: 659.25, duration: 0.24 }, // E5
-  { freq: 587.33, duration: 0.46 }, // D5
-  { freq: 783.99, duration: 0.56, chord: [196.0, 293.66] }, // G5
+  { freq: 698.46, duration: 0.24 },
+  { freq: 698.46, duration: 0.34 },
+  { freq: 698.46, duration: 0.14 },
+  { freq: 698.46, duration: 0.24, chord: [261.63, 329.63] },
+  { freq: 659.25, duration: 0.24 },
+  { freq: 659.25, duration: 0.24 },
+  { freq: 659.25, duration: 0.24 },
+  { freq: 783.99, duration: 0.24, chord: [196.0, 293.66] },
+  { freq: 783.99, duration: 0.24 },
+  { freq: 698.46, duration: 0.24 },
+  { freq: 587.33, duration: 0.24 },
+  { freq: 523.25, duration: 0.92, chord: [261.63, 329.63, 392.0] },
+];
 
-  // Deuxième phrase joyeuse
-  { freq: 659.25, duration: 0.24, chord: [261.63, 329.63] }, // E5
-  { freq: 659.25, duration: 0.24 }, // E5
-  { freq: 659.25, duration: 0.48 }, // E5
-  { freq: 659.25, duration: 0.24, chord: [261.63, 392.0] }, // E5
-  { freq: 659.25, duration: 0.24 }, // E5
-  { freq: 659.25, duration: 0.48 }, // E5
-  { freq: 659.25, duration: 0.24, chord: [261.63, 329.63] }, // E5
-  { freq: 783.99, duration: 0.24 }, // G5
-  { freq: 523.25, duration: 0.34 }, // C5
-  { freq: 587.33, duration: 0.14 }, // D5
-  { freq: 659.25, duration: 0.85, chord: [261.63, 329.63, 392.0] }, // E5
+const MERRY_CHRISTMAS: NoteStep[] = [
+  { freq: 392.0, duration: 0.36, chord: [196.0, 293.66] }, // G4
+  { freq: 523.25, duration: 0.36 }, // C5
+  { freq: 523.25, duration: 0.18 },
+  { freq: 587.33, duration: 0.18 }, // D5
+  { freq: 523.25, duration: 0.18 },
+  { freq: 493.88, duration: 0.18 }, // B4
+  { freq: 440.0, duration: 0.36, chord: [220.0, 261.63] }, // A4
+  { freq: 440.0, duration: 0.36 },
+  { freq: 440.0, duration: 0.36 },
 
-  { freq: 698.46, duration: 0.24, chord: [349.23, 440.0] }, // F5
-  { freq: 698.46, duration: 0.24 }, // F5
-  { freq: 698.46, duration: 0.34 }, // F5
-  { freq: 698.46, duration: 0.14 }, // F5
-  { freq: 698.46, duration: 0.24, chord: [261.63, 329.63] }, // F5
-  { freq: 659.25, duration: 0.24 }, // E5
-  { freq: 659.25, duration: 0.24 }, // E5
-  { freq: 659.25, duration: 0.24 }, // E5
-  { freq: 783.99, duration: 0.24, chord: [196.0, 293.66] }, // G5
-  { freq: 783.99, duration: 0.24 }, // G5
-  { freq: 698.46, duration: 0.24 }, // F5
-  { freq: 587.33, duration: 0.24 }, // D5
+  { freq: 587.33, duration: 0.36, chord: [196.0, 293.66] }, // D5
+  { freq: 587.33, duration: 0.18 },
+  { freq: 659.25, duration: 0.18 }, // E5
+  { freq: 587.33, duration: 0.18 },
+  { freq: 523.25, duration: 0.18 }, // C5
+  { freq: 493.88, duration: 0.36, chord: [196.0, 246.94] }, // B4
+  { freq: 392.0, duration: 0.36 }, // G4
+  { freq: 392.0, duration: 0.36 },
+
+  { freq: 659.25, duration: 0.36, chord: [261.63, 329.63] }, // E5
+  { freq: 659.25, duration: 0.18 },
+  { freq: 698.46, duration: 0.18 }, // F5
+  { freq: 659.25, duration: 0.18 },
+  { freq: 587.33, duration: 0.18 }, // D5
+  { freq: 523.25, duration: 0.36, chord: [220.0, 261.63] }, // C5
+  { freq: 440.0, duration: 0.36 }, // A4
+  { freq: 392.0, duration: 0.18 }, // G4
+  { freq: 392.0, duration: 0.18 },
+  { freq: 440.0, duration: 0.36, chord: [174.61, 261.63] }, // A4
+  { freq: 587.33, duration: 0.36, chord: [196.0, 293.66] }, // D5
+  { freq: 493.88, duration: 0.36 }, // B4
   { freq: 523.25, duration: 0.95, chord: [261.63, 329.63, 392.0] }, // C5
 ];
+
+const SILENT_NIGHT: NoteStep[] = [
+  { freq: 392.0, duration: 0.56, chord: [261.63, 329.63] }, // G4
+  { freq: 440.0, duration: 0.22 }, // A4
+  { freq: 392.0, duration: 0.38 }, // G4
+  { freq: 329.63, duration: 0.85, chord: [196.0, 261.63] }, // E4
+
+  { freq: 392.0, duration: 0.56, chord: [261.63, 329.63] }, // G4
+  { freq: 440.0, duration: 0.22 }, // A4
+  { freq: 392.0, duration: 0.38 }, // G4
+  { freq: 329.63, duration: 0.85, chord: [196.0, 261.63] }, // E4
+
+  { freq: 587.33, duration: 0.65, chord: [196.0, 293.66] }, // D5
+  { freq: 587.33, duration: 0.34 }, // D5
+  { freq: 493.88, duration: 0.85, chord: [196.0, 246.94] }, // B4
+
+  { freq: 523.25, duration: 0.65, chord: [261.63, 329.63] }, // C5
+  { freq: 523.25, duration: 0.34 }, // C5
+  { freq: 392.0, duration: 0.95, chord: [196.0, 261.63, 329.63] }, // G4
+];
+
+const MELODIES: Record<MelodyId, NoteStep[]> = {
+  jingle: JINGLE_BELLS,
+  merry: MERRY_CHRISTMAS,
+  silent: SILENT_NIGHT,
+};
 
 class ChimePlayer {
   private ctx: AudioContext | null = null;
@@ -74,6 +107,7 @@ class ChimePlayer {
   private timerId: number | null = null;
   private stepIndex = 0;
   private playing = false;
+  private melodyId: MelodyId = "jingle";
 
   private ensureContext(): AudioContext | null {
     if (typeof window === "undefined") return null;
@@ -125,7 +159,8 @@ class ChimePlayer {
   private scheduleNext = () => {
     if (!this.playing || !this.ctx || this.ctx.state !== "running") return;
 
-    const step = MELODY[this.stepIndex];
+    const melody = MELODIES[this.melodyId];
+    const step = melody[this.stepIndex % melody.length];
     const now = this.ctx.currentTime + 0.02;
 
     this.playBell(step.freq, now, step.duration, 1);
@@ -133,8 +168,8 @@ class ChimePlayer {
       step.chord.forEach((f) => this.playBell(f, now, step.duration * 2.0, 0.34));
     }
 
-    this.stepIndex = (this.stepIndex + 1) % MELODY.length;
-    const extraPause = this.stepIndex === 0 ? 900 : 0;
+    this.stepIndex = (this.stepIndex + 1) % melody.length;
+    const extraPause = this.stepIndex === 0 ? 850 : 0;
     this.timerId = window.setTimeout(
       this.scheduleNext,
       step.duration * 1000 + extraPause
@@ -142,8 +177,21 @@ class ChimePlayer {
   };
 
   /**
-   * Tente de démarrer la musique. Retourne true uniquement si AudioContext est bien "running".
+   * Change la mélodie active ; si la musique tourne déjà, redémarre aussitôt le nouvel air.
    */
+  setMelody(next: MelodyId) {
+    if (this.melodyId === next) return;
+    this.melodyId = next;
+    this.stepIndex = 0;
+    if (this.playing) {
+      if (this.timerId !== null) {
+        window.clearTimeout(this.timerId);
+        this.timerId = null;
+      }
+      this.scheduleNext();
+    }
+  }
+
   async start(): Promise<boolean> {
     const ctx = this.ensureContext();
     if (!ctx) return false;
@@ -173,7 +221,6 @@ class ChimePlayer {
     return this.playing;
   }
 
-  /** Petit arpège magique lors de l'ouverture du cadeau ou du lancer de confettis */
   playSparkleChime() {
     const ctx = this.ensureContext();
     if (!ctx || ctx.state !== "running") return;

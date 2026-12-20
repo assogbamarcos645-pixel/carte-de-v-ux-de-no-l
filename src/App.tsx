@@ -5,11 +5,12 @@ import {
   getCardParamsFromUrl,
 } from "./lib/shareUtils";
 import { type CardThemeId, type MessageVibeId } from "./lib/cardThemes";
-import { chimePlayer } from "./lib/chimeAudio";
+import { chimePlayer, type MelodyId } from "./lib/chimeAudio";
 import { WinterAtmosphere } from "./components/WinterAtmosphere";
 import { OpeningSequence } from "./components/OpeningSequence";
 import { GreetingCard } from "./components/GreetingCard";
 import { CreatorCard } from "./components/CreatorCard";
+import { ChristmasCountdown } from "./components/ChristmasCountdown";
 
 type ViewMode = "opening" | "greeting" | "creator";
 
@@ -29,6 +30,10 @@ export function App() {
   );
   const [themeId, setThemeId] = useState<CardThemeId>(initialParams.theme);
   const [vibeId, setVibeId] = useState<MessageVibeId>(initialParams.vibe);
+  const [songId, setSongId] = useState<MelodyId>(initialParams.song);
+  const [customMessage, setCustomMessage] = useState<string>(
+    initialParams.customMessage
+  );
   const [viewMode, setViewMode] = useState<ViewMode>(() => {
     if (!initialParams.from) return "creator";
     return getPrefersReducedMotion() ? "greeting" : "opening";
@@ -39,9 +44,11 @@ export function App() {
     setBurstKey((prev) => prev + 1);
   }, []);
 
-  /**
-   * Démarre automatiquement la musique de Noël dès que possible.
-   */
+  // Synchronise la mélodie sélectionnée avec le synthétiseur Web Audio
+  useEffect(() => {
+    chimePlayer.setMelody(songId);
+  }, [songId]);
+
   const ensureAutoAudio = useCallback(async () => {
     await chimePlayer.start();
   }, []);
@@ -90,6 +97,8 @@ export function App() {
       setRecipientName(next.to);
       setThemeId(next.theme);
       setVibeId(next.vibe);
+      setSongId(next.song);
+      setCustomMessage(next.customMessage);
       if (next.from) {
         setViewMode(getPrefersReducedMotion() ? "greeting" : "opening");
       } else {
@@ -137,13 +146,23 @@ export function App() {
       to,
       theme,
       vibe,
+      song,
+      customMessage: msg,
     }: {
       from: string;
       to: string;
       theme: CardThemeId;
       vibe: MessageVibeId;
+      song: MelodyId;
+      customMessage: string;
     }) => {
-      const nextUrl = buildPersonalizedUrl(from, { to, theme, vibe });
+      const nextUrl = buildPersonalizedUrl(from, {
+        to,
+        theme,
+        vibe,
+        song,
+        customMessage: msg,
+      });
       if (window.location.href !== nextUrl) {
         window.history.pushState({}, "", nextUrl);
       }
@@ -151,6 +170,8 @@ export function App() {
       setRecipientName(to || null);
       setThemeId(theme);
       setVibeId(vibe);
+      setSongId(song);
+      setCustomMessage(msg);
       setViewMode(getPrefersReducedMotion() ? "greeting" : "opening");
       triggerBurst();
     },
@@ -189,15 +210,15 @@ export function App() {
         {/* Neige douce & confettis colorés automatiques */}
         <WinterAtmosphere burstKey={burstKey} />
 
-        {/* Barre supérieure épurée centrée mobile-first */}
-        <header className="relative z-40 mx-auto flex w-full max-w-5xl items-center justify-center px-4 pt-3.5 pb-1 sm:px-6 sm:pt-5">
+        {/* Barre supérieure mobile-first avec marque + compte à rebours dynamique */}
+        <header className="relative z-40 mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-2 px-4 pt-3.5 pb-1 sm:px-6 sm:pt-5">
           <a
             href={window.location.pathname}
             onClick={(e) => {
               e.preventDefault();
               setViewMode("creator");
             }}
-            className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-white/90 px-4 py-1.5 shadow-xs ring-1 ring-cocoa/10 transition hover:ring-santa/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-santa"
+            className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-white/90 px-3.5 py-1.5 shadow-xs ring-1 ring-cocoa/10 transition hover:ring-santa/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-santa"
           >
             <span className="text-lg leading-none" aria-hidden="true">
               🎄
@@ -206,6 +227,8 @@ export function App() {
               Noël Magique
             </span>
           </a>
+
+          <ChristmasCountdown />
         </header>
 
         {/* Séquence cadeau surprise rebondissant */}
@@ -236,6 +259,8 @@ export function App() {
                     recipientName={recipientName}
                     themeId={themeId}
                     vibeId={vibeId}
+                    songId={songId}
+                    customMessage={customMessage}
                     onCreateOwn={() => {
                       setViewMode("creator");
                       triggerBurst();
@@ -247,8 +272,10 @@ export function App() {
                     key="view-creator"
                     themeId={themeId}
                     vibeId={vibeId}
+                    songId={songId}
                     onThemeChange={setThemeId}
                     onVibeChange={setVibeId}
+                    onSongChange={setSongId}
                     receivedFrom={senderName}
                     onBackToReceived={
                       senderName ? () => setViewMode("greeting") : undefined

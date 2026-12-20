@@ -1,12 +1,14 @@
 import { useState } from "react";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   Check,
   Copy,
   Download,
   Gift,
   MessageCircle,
+  QrCode,
   Share2,
+  Smartphone,
 } from "lucide-react";
 import {
   canUseNativeShare,
@@ -14,14 +16,19 @@ import {
   getWhatsAppShareUrl,
   shareNatively,
 } from "../lib/shareUtils";
-import { downloadCardAsPng } from "../lib/exportCardImage";
+import {
+  downloadCardAsPng,
+  type ExportFormat,
+} from "../lib/exportCardImage";
 import type { CardThemeId, MessageVibeId } from "../lib/cardThemes";
+import { QrCodeDrawer } from "./QrCodeDrawer";
 
 interface SharePanelProps {
   senderName: string;
   recipientName?: string | null;
   themeId: CardThemeId;
   vibeId: MessageVibeId;
+  customMessage?: string;
   shareUrl: string;
   onPreviewCard?: () => void;
   compact?: boolean;
@@ -32,12 +39,15 @@ export function SharePanel({
   recipientName,
   themeId,
   vibeId,
+  customMessage = "",
   shareUrl,
   onPreviewCard,
   compact = false,
 }: SharePanelProps) {
   const [copied, setCopied] = useState(false);
-  const [downloading, setDownloading] = useState(false);
+  const [downloadingFormat, setDownloadingFormat] =
+    useState<ExportFormat | null>(null);
+  const [showQr, setShowQr] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
 
   const nativeAvailable = canUseNativeShare();
@@ -75,16 +85,27 @@ export function SharePanel({
     }
   };
 
-  const handleDownloadPng = async () => {
-    if (downloading) return;
-    setDownloading(true);
+  const handleDownload = async (format: ExportFormat) => {
+    if (downloadingFormat) return;
+    setDownloadingFormat(format);
     try {
-      await downloadCardAsPng({ senderName, recipientName, themeId, vibeId });
-      showTemporaryFeedback("Image téléchargée ! Prête pour tes stories 📸");
+      await downloadCardAsPng({
+        senderName,
+        recipientName,
+        themeId,
+        vibeId,
+        customMessage,
+        format,
+      });
+      showTemporaryFeedback(
+        format === "story"
+          ? "Story 9:16 téléchargée ! Prête pour WhatsApp / Insta 📸"
+          : "Carte PNG téléchargée ! ✨"
+      );
     } catch {
       showTemporaryFeedback("Impossible de générer l'image sur ce navigateur.");
     } finally {
-      setDownloading(false);
+      setDownloadingFormat(null);
     }
   };
 
@@ -106,12 +127,12 @@ export function SharePanel({
         <span>Envoyer sur WhatsApp</span>
       </a>
 
-      {/* Actions secondaires en grille 2 colonnes tactile */}
+      {/* Grille 2x2 tactile : Partager / Story 9:16 / Image PNG / QR Code */}
       <div className="grid grid-cols-2 gap-2.5">
         <button
           type="button"
           onClick={nativeAvailable ? handleNativeShare : handleCopy}
-          className="inline-flex min-h-[46px] cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-cocoa/10 bg-snow px-3.5 py-2.5 text-sm font-extrabold text-cocoa transition hover:border-santa/40 hover:bg-rose-50/70 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-santa"
+          className="inline-flex min-h-[46px] cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-cocoa/10 bg-snow px-3 py-2.5 text-xs font-extrabold text-cocoa transition hover:border-santa/40 hover:bg-rose-50/70 active:scale-[0.98] sm:text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-santa"
         >
           {nativeAvailable ? (
             <>
@@ -133,14 +154,62 @@ export function SharePanel({
 
         <button
           type="button"
-          onClick={handleDownloadPng}
-          disabled={downloading}
-          className="inline-flex min-h-[46px] cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-cocoa/10 bg-snow px-3.5 py-2.5 text-sm font-extrabold text-cocoa transition hover:border-pine/40 hover:bg-emerald-50/70 active:scale-[0.98] disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-pine"
+          onClick={() => handleDownload("story")}
+          disabled={downloadingFormat !== null}
+          className="inline-flex min-h-[46px] cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-cocoa/10 bg-snow px-3 py-2.5 text-xs font-extrabold text-cocoa transition hover:border-pink-400/50 hover:bg-pink-50/70 active:scale-[0.98] disabled:opacity-60 sm:text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-santa"
+        >
+          <Smartphone className="h-4 w-4 shrink-0 text-pink-600" />
+          <span>
+            {downloadingFormat === "story" ? "Export…" : "Story 9:16"}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => handleDownload("card")}
+          disabled={downloadingFormat !== null}
+          className="inline-flex min-h-[46px] cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-cocoa/10 bg-snow px-3 py-2.5 text-xs font-extrabold text-cocoa transition hover:border-pine/40 hover:bg-emerald-50/70 active:scale-[0.98] disabled:opacity-60 sm:text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-pine"
         >
           <Download className="h-4 w-4 shrink-0 text-pine" />
-          <span>{downloading ? "Export…" : "Image PNG"}</span>
+          <span>{downloadingFormat === "card" ? "Export…" : "Image PNG"}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setShowQr((prev) => !prev)}
+          aria-expanded={showQr}
+          className={`inline-flex min-h-[46px] cursor-pointer items-center justify-center gap-2 rounded-xl border-2 px-3 py-2.5 text-xs font-extrabold transition active:scale-[0.98] sm:text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-santa ${
+            showQr
+              ? "border-santa bg-rose-50 text-santa"
+              : "border-cocoa/10 bg-snow text-cocoa hover:border-cocoa/25"
+          }`}
+        >
+          <QrCode className="h-4 w-4 shrink-0" />
+          <span>{showQr ? "Masquer QR" : "QR Code"}</span>
         </button>
       </div>
+
+      {/* Panneau QR Code instantané */}
+      <AnimatePresence>
+        {showQr && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.25 }}
+            className="overflow-hidden"
+          >
+            <QrCodeDrawer
+              shareUrl={shareUrl}
+              senderName={senderName}
+              themeId={themeId}
+              onDownloaded={() =>
+                showTemporaryFeedback("Étiquette QR Code téléchargée ! 🎁")
+              }
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Bouton tester le cadeau surprise */}
       {onPreviewCard && (

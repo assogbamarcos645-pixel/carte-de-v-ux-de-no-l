@@ -1,9 +1,10 @@
 import { useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Download, Gift, RotateCcw, Share2 } from "lucide-react";
+import { Gift, RotateCcw, Share2, Smartphone } from "lucide-react";
 import { buildPersonalizedUrl } from "../lib/shareUtils";
 import { downloadCardAsPng } from "../lib/exportCardImage";
 import type { CardThemeId, MessageVibeId } from "../lib/cardThemes";
+import type { MelodyId } from "../lib/chimeAudio";
 import { LuxuryCardVisual } from "./LuxuryCardVisual";
 import { SharePanel } from "./SharePanel";
 
@@ -12,6 +13,8 @@ interface GreetingCardProps {
   recipientName?: string | null;
   themeId: CardThemeId;
   vibeId: MessageVibeId;
+  songId: MelodyId;
+  customMessage?: string;
   onCreateOwn: () => void;
   onReplayOpening: () => void;
 }
@@ -21,6 +24,8 @@ export function GreetingCard({
   recipientName,
   themeId,
   vibeId,
+  songId,
+  customMessage = "",
   onCreateOwn,
   onReplayOpening,
 }: GreetingCardProps) {
@@ -32,6 +37,8 @@ export function GreetingCard({
     to: recipientName ?? undefined,
     theme: themeId,
     vibe: vibeId,
+    song: songId,
+    customMessage,
   });
 
   const handleToggleShare = () => {
@@ -49,11 +56,18 @@ export function GreetingCard({
     });
   };
 
-  const handleDownload = async () => {
+  const handleDownloadStory = async () => {
     if (downloading) return;
     setDownloading(true);
     try {
-      await downloadCardAsPng({ senderName, recipientName, themeId, vibeId });
+      await downloadCardAsPng({
+        senderName,
+        recipientName,
+        themeId,
+        vibeId,
+        customMessage,
+        format: "story",
+      });
     } finally {
       setDownloading(false);
     }
@@ -74,6 +88,7 @@ export function GreetingCard({
         recipientName={recipientName}
         themeId={themeId}
         vibeId={vibeId}
+        customMessage={customMessage}
       />
 
       {/* Dock d'actions mobile-first */}
@@ -101,12 +116,12 @@ export function GreetingCard({
 
             <button
               type="button"
-              onClick={handleDownload}
+              onClick={handleDownloadStory}
               disabled={downloading}
-              className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-xl border-2 border-cocoa/10 bg-snow px-2.5 py-2 text-xs font-extrabold text-cocoa transition hover:border-pine/35 active:scale-95 disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-pine"
+              className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-xl border-2 border-cocoa/10 bg-snow px-2.5 py-2 text-xs font-extrabold text-cocoa transition hover:border-pink-400/40 active:scale-95 disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-santa"
             >
-              <Download className="h-3.5 w-3.5 text-pine" />
-              <span>{downloading ? "Export…" : "PNG"}</span>
+              <Smartphone className="h-3.5 w-3.5 text-pink-600" />
+              <span>{downloading ? "Export…" : "Story"}</span>
             </button>
 
             <button
@@ -136,6 +151,7 @@ export function GreetingCard({
                   recipientName={recipientName}
                   themeId={themeId}
                   vibeId={vibeId}
+                  customMessage={customMessage}
                   shareUrl={currentCardUrl}
                   compact
                 />
