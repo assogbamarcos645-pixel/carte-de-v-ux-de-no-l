@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, MotionConfig } from "framer-motion";
 import {
   buildPersonalizedUrl,
@@ -10,7 +10,6 @@ import { WinterAtmosphere } from "./components/WinterAtmosphere";
 import { OpeningSequence } from "./components/OpeningSequence";
 import { GreetingCard } from "./components/GreetingCard";
 import { CreatorCard } from "./components/CreatorCard";
-import { SoundToggle } from "./components/SoundToggle";
 
 type ViewMode = "opening" | "greeting" | "creator";
 
@@ -32,42 +31,34 @@ export function App() {
     return getPrefersReducedMotion() ? "greeting" : "opening";
   });
   const [burstKey, setBurstKey] = useState(0);
-  const [isSoundOn, setIsSoundOn] = useState(false);
-  const [needsTapToUnlock, setNeedsTapToUnlock] = useState(false);
-  const userMutedRef = useRef(false);
 
   const triggerBurst = useCallback(() => {
     setBurstKey((prev) => prev + 1);
   }, []);
 
   /**
-   * Démarre automatiquement la musique de Noël si l'utilisateur ne l'a pas coupée.
+   * Démarre automatiquement la musique de Noël dès que possible.
    */
   const ensureAutoAudio = useCallback(async () => {
-    if (userMutedRef.current) return;
-    const started = await chimePlayer.start();
-    if (started) {
-      setIsSoundOn(true);
-      setNeedsTapToUnlock(false);
-    } else {
-      setNeedsTapToUnlock(true);
-    }
+    await chimePlayer.start();
   }, []);
 
-  // Démarrage automatique au chargement + déverrouillage instantané au tout premier toucher/clic (mobile & desktop)
+  // Démarrage automatique à l'ouverture du lien + déverrouillage instantané au tout premier geste
   useEffect(() => {
     let cancelled = false;
 
+    const removeUnlockListeners = () => {
+      window.removeEventListener("pointerdown", handleFirstGesture);
+      window.removeEventListener("touchstart", handleFirstGesture);
+      window.removeEventListener("click", handleFirstGesture);
+      window.removeEventListener("keydown", handleFirstGesture);
+    };
+
     const attemptStart = async () => {
-      if (cancelled || userMutedRef.current) return;
-      const ok = await chimePlayer.start();
       if (cancelled) return;
-      if (ok) {
-        setIsSoundOn(true);
-        setNeedsTapToUnlock(false);
+      const ok = await chimePlayer.start();
+      if (!cancelled && ok) {
         removeUnlockListeners();
-      } else {
-        setNeedsTapToUnlock(true);
       }
     };
 
@@ -75,18 +66,13 @@ export function App() {
       void attemptStart();
     };
 
-    const removeUnlockListeners = () => {
-      window.removeEventListener("pointerdown", handleFirstGesture);
-      window.removeEventListener("touchstart", handleFirstGesture);
-      window.removeEventListener("keydown", handleFirstGesture);
-    };
-
-    // 1. Tentative immédiate dès le montage
+    // 1. Tentative immédiate dès le clic sur le lien
     void attemptStart();
 
-    // 2. Déverrouillage automatique au premier geste (obligatoire sur Safari iOS / Chrome Android)
+    // 2. Déverrouillage automatique au premier contact si le navigateur mobile bloque l'autoplay initial
     window.addEventListener("pointerdown", handleFirstGesture, { passive: true });
     window.addEventListener("touchstart", handleFirstGesture, { passive: true });
+    window.addEventListener("click", handleFirstGesture, { passive: true });
     window.addEventListener("keydown", handleFirstGesture, { passive: true });
 
     return () => {
@@ -120,20 +106,6 @@ export function App() {
       document.title = "Noël Magique — Carte de vœux fun";
     }
   }, [senderName, viewMode]);
-
-  const handleToggleSound = async () => {
-    if (isSoundOn) {
-      userMutedRef.current = true;
-      chimePlayer.stop();
-      setIsSoundOn(false);
-      setNeedsTapToUnlock(false);
-    } else {
-      userMutedRef.current = false;
-      const ok = await chimePlayer.start();
-      setIsSoundOn(ok);
-      setNeedsTapToUnlock(!ok);
-    }
-  };
 
   const handleOpeningComplete = useCallback(() => {
     chimePlayer.playSparkleChime();
@@ -195,15 +167,15 @@ export function App() {
         {/* Neige douce & explosions de confettis colorés */}
         <WinterAtmosphere burstKey={burstKey} />
 
-        {/* Barre supérieure compacte mobile-first */}
-        <header className="relative z-40 mx-auto flex w-full max-w-5xl items-center justify-between px-4 pt-3.5 pb-1 sm:px-6 sm:pt-5">
+        {/* Barre supérieure épurée centrée mobile-first */}
+        <header className="relative z-40 mx-auto flex w-full max-w-5xl items-center justify-center px-4 pt-3.5 pb-1 sm:px-6 sm:pt-5">
           <a
             href={window.location.pathname}
             onClick={(e) => {
               e.preventDefault();
               setViewMode("creator");
             }}
-            className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-white/90 px-3.5 py-1.5 shadow-xs ring-1 ring-cocoa/10 transition hover:ring-santa/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-santa"
+            className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-white/90 px-4 py-1.5 shadow-xs ring-1 ring-cocoa/10 transition hover:ring-santa/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-santa"
           >
             <span className="text-lg leading-none" aria-hidden="true">
               🎄
@@ -212,12 +184,6 @@ export function App() {
               Noël Magique
             </span>
           </a>
-
-          <SoundToggle
-            isPlaying={isSoundOn}
-            needsTapToUnlock={needsTapToUnlock}
-            onToggle={handleToggleSound}
-          />
         </header>
 
         {/* Séquence cadeau surprise rebondissant */}
